@@ -1,0 +1,1 @@
+{"deadline":null,"disposition_hint":"","key":"task-3","lifecycle_sequence":0,"observed_at":0.0,"origin_machine":"local","requires_action":false,"revision":"4","schema":1,"scope":"addressed","sender":null,"source":"task-change","target":{"kind":"assignee","value":"agent@host-a"},"turn_generation":0}

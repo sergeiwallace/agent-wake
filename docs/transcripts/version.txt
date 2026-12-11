@@ -1,0 +1,7 @@
+$ agent-wake --version
+agent-wake 0.1.0
+[exit 0]
+
+$ ls -A $WORK/demo
+[exit 0]
+

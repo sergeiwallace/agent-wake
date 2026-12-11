@@ -1,0 +1,14 @@
+$ uv tool install 'agent-wake @ git+https://github.com/sergeiwallace/agent-wake@534f10e73f3401435ae0fc4616ceeeeff86c3c9d'
+Resolved 1 package in 25ms
+warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.
+         If the cache and target directories are on different filesystems, hardlinking may not be supported.
+         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
+Installed 1 package in 10ms
+ + agent-wake==0.1.0 (from git+https://github.com/sergeiwallace/agent-wake@534f10e73f3401435ae0fc4616ceeeeff86c3c9d)
+Installed 1 executable: agent-wake
+[exit 0]
+
+$ command -v agent-wake
+$WORK/bin/agent-wake
+[exit 0]
+
