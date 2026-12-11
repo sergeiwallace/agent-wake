@@ -15,7 +15,7 @@ def test_kernel_event_and_ack_only_after_handoff(tmp_path):
     try:
         assert source.catch_up(None) == []
         path = tmp_path / "one.event"
-        path.write_text("1 poke session-id session-a 123\n")
+        path.write_text("1 poke session-id session-a 123\n", newline="")
         assert select.select(source.readable_handles(), [], [], 1)[0]
         events = source.drain()
         assert len(events) == 1
@@ -85,14 +85,22 @@ def test_other_close_write_does_not_quarantine_an_open_partial_file(tmp_path):
     source.open()
     try:
         partial = tmp_path / "partial.event"
-        with partial.open("w") as handle:
+        with partial.open("w", newline="") as handle:
             handle.write("1 poke id-a session-a")
             handle.flush()
-            (tmp_path / "other.event").write_text("1 poke id-b session-b 123\n")
+            (tmp_path / "other.event").write_text(
+                "1 poke id-b session-b 123\n", newline=""
+            )
             assert select.select(source.readable_handles(), [], [], 1)[0]
             events = source.drain()
             assert [event.target.value for event in events] == ["session-b"]
-            assert partial.exists()
+            if sys.platform == "darwin":
+                # kqueue reports the directory, not the name, so catch-up claims the
+                # open partial record and holds it rather than leaving the public name.
+                assert not (tmp_path / "rejected").exists()
+                assert not source.recovery_complete
+            else:
+                assert partial.exists()
             handle.write(" 123\n")
         assert select.select(source.readable_handles(), [], [], 1)[0]
         assert "session-a" in {event.target.value for event in source.drain()}
@@ -101,8 +109,8 @@ def test_other_close_write_does_not_quarantine_an_open_partial_file(tmp_path):
 
 
 def test_invalid_identity_does_not_disable_valid_sibling_intake(tmp_path):
-    (tmp_path / "bad.event").write_text("1 poke id -bad 123\n")
-    (tmp_path / "good.event").write_text("1 poke id-a session-a 123\n")
+    (tmp_path / "bad.event").write_text("1 poke id -bad 123\n", newline="")
+    (tmp_path / "good.event").write_text("1 poke id-a session-a 123\n", newline="")
     source = IntakeSource(tmp_path)
     source.open()
     try:

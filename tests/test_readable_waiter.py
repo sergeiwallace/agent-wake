@@ -116,7 +116,9 @@ def _interleaved_us_per_call(first_fn, second_fn, *, rounds=9, iterations=120):
 
 @pytest.mark.skipif(os.name == "nt", reason="requires POSIX descriptor watches")
 def test_persistent_waiter_reuses_selector_and_meets_5x_select_budget():
-    watch_count = 565
+    # Without eventfd each watch is a pipe, two descriptors, and the select() baseline
+    # cannot take a descriptor at or above FD_SETSIZE (1024).
+    watch_count = 565 if hasattr(os, "eventfd") else 480
     with ExitStack() as cleanup:
         _ensure_nofile(cleanup, watch_count * 2 + 64)
         watches, signal_watch, drain_watch = _open_idle_watches(cleanup, watch_count)
@@ -308,6 +310,8 @@ def test_persistent_waiter_handles_socket_fd_reuse():
             s1.close()
             p1.close()
             s2, p2 = socket.socketpair()
+            if os.name == "nt" and s2.fileno() != old_fd:
+                pytest.skip("Windows did not reuse the closed socket's handle number")
             assert s2.fileno() == old_fd
             p2.sendall(b"reused")
             assert waiter.wait_readable((s2,), 0) == [s2]
@@ -350,6 +354,10 @@ def test_persistent_waiter_handles_watch_fd_and_raw_fd_reuse():
             assert os.read(h2, 1) == b"y"
 
 
+@pytest.mark.skipif(
+    os.name == "nt",
+    reason="on Windows an int handle is a process handle, waited through wait_handles",
+)
 def test_persistent_waiter_preserves_order_duplicates_empty_and_regular_files(tmp_path):
     first, first_peer = socket.socketpair()
     second, second_peer = socket.socketpair()

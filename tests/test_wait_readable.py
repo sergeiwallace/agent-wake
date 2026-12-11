@@ -52,6 +52,10 @@ def test_wait_readable_above_select_ceiling(high_pipe):
     assert wait_readable((reader,), 0) == []
 
 
+@pytest.mark.skipif(
+    os.name == "nt",
+    reason="on Windows an int handle is a process handle, waited through wait_handles",
+)
 def test_wait_returns_original_handles_in_input_order_with_duplicates():
     first, first_peer = socket.socketpair()
     with first, first_peer:

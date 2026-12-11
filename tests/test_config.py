@@ -24,7 +24,7 @@ def layers(tmp_path, monkeypatch):
     config_home = tmp_path / "config"
     tracked = tmp_path / "checkout/config/wake-dispatch.toml"
     tracked.parent.mkdir(parents=True)
-    tracked.write_text(DEFAULT)
+    tracked.write_text(DEFAULT, newline="")
     overlay = config_home / config.OVERLAY_NAME
     overlay.parent.mkdir(parents=True)
     monkeypatch.setattr(sys, "platform", "linux")
@@ -67,10 +67,10 @@ def test_given_layered_files_when_resolved_then_each_selector_comes_from_the_las
 ):
     tmp_path, tracked, overlay_file, environ = layers
     if overlay is not None:
-        overlay_file.write_text(overlay)
+        overlay_file.write_text(overlay, newline="")
     if override is not None:
         path = tmp_path / "override.toml"
-        path.write_text(override)
+        path.write_text(override, newline="")
         environ[config.ENVIRONMENT_VARIABLE] = str(path)
 
     document, chosen = config.resolve(tracked, environ)
@@ -85,13 +85,13 @@ def test_given_a_host_overlay_name_and_variable_when_resolved_then_only_those_ar
     layers,
 ):
     tmp_path, tracked, default_overlay, environ = layers
-    default_overlay.write_text("[dispatch]\nenabled = true\n")
+    default_overlay.write_text("[dispatch]\nenabled = true\n", newline="")
     environ[config.ENVIRONMENT_VARIABLE] = str(tmp_path / "missing.toml")
     host_overlay = Path(environ["XDG_CONFIG_HOME"]) / HOST_NAME
     host_overlay.parent.mkdir(parents=True)
-    host_overlay.write_text("[producers]\nenabled = true\n")
+    host_overlay.write_text("[producers]\nenabled = true\n", newline="")
     override = tmp_path / "host-override.toml"
-    override.write_text("[cutover]\nsettle_window_s = 0.5\n")
+    override.write_text("[cutover]\nsettle_window_s = 0.5\n", newline="")
     environ[HOST_VARIABLE] = str(override)
 
     document, chosen = config.resolve(
@@ -183,7 +183,7 @@ def test_given_a_bad_overlay_when_resolved_then_it_refuses_without_echoing_it(
     layers, body
 ):
     _, tracked, overlay, environ = layers
-    overlay.write_text(body)
+    overlay.write_text(body, newline="")
 
     with pytest.raises(ValueError, match="^invalid-wake-overlay$") as refused:
         config.resolve(tracked, environ)
@@ -213,7 +213,7 @@ def test_given_a_non_boolean_selector_in_the_override_when_resolved_then_it_refu
 ):
     tmp_path, tracked, _, environ = layers
     override = tmp_path / "override.toml"
-    override.write_text('[dispatch]\nenabled = "yes"\n')
+    override.write_text('[dispatch]\nenabled = "yes"\n', newline="")
     environ[config.ENVIRONMENT_VARIABLE] = str(override)
 
     with pytest.raises(ValueError, match="^invalid-wake-selector$"):
@@ -236,7 +236,8 @@ def test_given_allowlisted_tuning_and_signing_path_when_merged_then_they_merge_p
     overlay.write_text(
         '[producers]\nsigning_key = "private-profile/signing.key"\n'
         "[cutover]\nsettle_window_s = 0.25\n"
-        '[event_wake]\nsessions = ["a", "b"]\ndrill_sessions = ["a"]\n'
+        '[event_wake]\nsessions = ["a", "b"]\ndrill_sessions = ["a"]\n',
+        newline="",
     )
 
     document, _ = config.resolve(tracked, environ)
@@ -254,7 +255,7 @@ def test_given_an_unchanged_old_tree_when_resolved_twice_then_the_cached_copy_is
     layers, monkeypatch
 ):
     _, tracked, overlay, environ = layers
-    overlay.write_text("[dispatch]\nenabled = true\n")
+    overlay.write_text("[dispatch]\nenabled = true\n", newline="")
     monkeypatch.setattr(config, "CONFIG_RACY_NS", -(10**18))
     first, _ = config.resolve(tracked, environ)
     first["dispatch"]["enabled"] = False
@@ -262,7 +263,7 @@ def test_given_an_unchanged_old_tree_when_resolved_twice_then_the_cached_copy_is
     second, _ = config.resolve(tracked, environ)
 
     assert second["dispatch"]["enabled"] is True
-    overlay.write_text("[dispatch]\nenabled = false\n\n")
+    overlay.write_text("[dispatch]\nenabled = false\n\n", newline="")
     third, _ = config.resolve(tracked, environ)
     assert third["dispatch"]["enabled"] is False
 
