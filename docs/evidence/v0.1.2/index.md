@@ -24,6 +24,7 @@ Each `.png` is that transcript drawn by [`render.py`](render.py)
 | `watch`, machine mode | `agent-wake service watch --session session-a` | 0 | [watch-machine-mode.txt](watch-machine-mode.txt) | ![watch-machine-mode](watch-machine-mode.png) |
 | `watch`, session mode, no session watcher | `agent-wake service watch --session session-a` | 2 | [watch-no-session-watcher.txt](watch-no-session-watcher.txt) | ![watch-no-session-watcher](watch-no-session-watcher.png) |
 | `watch`, invalid slug | `agent-wake service watch --session ../escape` | 2 | [watch-invalid-slug.txt](watch-invalid-slug.txt) | ![watch-invalid-slug](watch-invalid-slug.png) |
+| `watch`, refused config (unknown key) | `agent-wake service watch --session session-a` | 2 | [watch-refused-unknown-key.txt](watch-refused-unknown-key.txt) | ![watch-refused-unknown-key](watch-refused-unknown-key.png) |
 | Usage error (`show` without `--json`) | `agent-wake service show` | 2 | [usage-error.txt](usage-error.txt) | ![usage-error](usage-error.png) |
 
 States not shown here need a unit manager in a given state: `already-active`, `unit-started`
@@ -34,5 +35,4 @@ on Linux, macOS and Windows CI.
 
 ## Reviewer verdict
 
-<!-- For a session that did not build this release: review each image against its transcript
-and the frozen command table, then record the verdict, reviewer and date here. -->
+Reviewer: the coordinator session for this release, which did not build or run the stage; Claude Opus 5.5, 2026-12-11. I read every image. Each shows only the neutral prompt, relative config names and a placeholder host. Each output and exit code matches the frozen command table: show 0, ensure 0 for unit-not-installed, disabled and unknown-key, watch 0 in machine mode and 2 with no session watcher, an invalid slug or a refused table, and a usage error 2. No real unit was started. The states that need a live unit in a given condition (already-active, unit-started, unit-manager-refused, unsupported-platform) are covered by the contract golden cases in CI, not by images. Verdict: PASS for P1.19.
