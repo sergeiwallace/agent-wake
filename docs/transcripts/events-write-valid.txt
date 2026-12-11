@@ -1,0 +1,16 @@
+$ agent-wake events write --root events --kind task-change --subject session-a
+events/bf829fed78370a8ac182c490ff628536b7232b785e379f9296779d16625a8fb1.json
+[exit 0]
+
+$ ls events
+bf829fed78370a8ac182c490ff628536b7232b785e379f9296779d16625a8fb1.json
+[exit 0]
+
+$ cat events/bf829fed78370a8ac182c490ff628536b7232b785e379f9296779d16625a8fb1.json
+{"deadline":null,"disposition_hint":"","key":"session-a","lifecycle_sequence":0,"observed_at":1796997295.2833357,"origin_machine":"local","requires_action":false,"revision":"1796997295283326168","schema":1,"scope":"addressed","sender":null,"source":"task-change","target":{"kind":"session","session_id":"","value":"session-a"},"turn_generation":0}
+[exit 0]
+
+$ $WORK/tools/agent-wake/bin/python -c 'import json, pathlib; from agent_wake.events import Event; [print(e.source, e.target.kind, e.target.value, p.name == e.identity + ".json") for p in pathlib.Path("events").iterdir() for e in [Event.from_record(json.loads(p.read_bytes()))]]'
+task-change session session-a True
+[exit 0]
+

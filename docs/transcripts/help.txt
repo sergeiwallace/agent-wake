@@ -1,0 +1,51 @@
+$ agent-wake --help
+usage: agent-wake [-h] [--version] COMMAND ...
+
+Route events to AI coding sessions and wake them.
+
+positional arguments:
+  COMMAND
+    events    write event records
+
+options:
+  -h, --help  show this help message and exit
+  --version   show program's version number and exit
+[exit 0]
+
+$ agent-wake events --help
+usage: agent-wake events [-h] ACTION ...
+
+positional arguments:
+  ACTION
+    write     write one event record addressed to a session
+
+options:
+  -h, --help  show this help message and exit
+[exit 0]
+
+$ agent-wake events write --help
+usage: agent-wake events write [-h] --root ROOT --kind KIND --subject SUBJECT
+
+Write one event record under ROOT, atomically, and print its path.
+
+options:
+  -h, --help         show this help message and exit
+  --root ROOT        directory to write into
+  --kind KIND        event kind, [A-Za-z0-9_-]+
+  --subject SUBJECT  the session slug the event is for
+[exit 0]
+
+$ agent-wake
+usage: agent-wake [-h] [--version] COMMAND ...
+
+Route events to AI coding sessions and wake them.
+
+positional arguments:
+  COMMAND
+    events    write event records
+
+options:
+  -h, --help  show this help message and exit
+  --version   show program's version number and exit
+[exit 2]
+

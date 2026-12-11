@@ -1,0 +1,21 @@
+$ agent-wake events write --root refused --kind 'task change' --subject session-a
+agent-wake: invalid kind: must match [A-Za-z0-9_-]+
+[exit 2]
+
+$ agent-wake events write --root refused --kind ../escape --subject session-a
+agent-wake: invalid kind: must match [A-Za-z0-9_-]+
+[exit 2]
+
+$ agent-wake events write --root refused --kind poke --subject ../escape
+agent-wake: invalid subject: must match [A-Za-z0-9][A-Za-z0-9_-]*
+[exit 2]
+
+$ agent-wake events write --root refused --kind poke
+usage: agent-wake events write [-h] --root ROOT --kind KIND --subject SUBJECT
+agent-wake events write: error: the following arguments are required: --subject
+[exit 2]
+
+$ ls -A
+events
+[exit 0]
+
