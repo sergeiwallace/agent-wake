@@ -8,7 +8,7 @@ native kernel wait: inotify on Linux, kqueue on macOS and `ReadDirectoryChangesW
 Windows. Nothing samples on a timer, and a platform with no native backend raises
 `WatchUnavailable` instead of returning a watch that never fires.
 
-Release 0.1.0 ships the leaf engine: event records and their atomic writer, recipient
+Release 0.1.1 ships the leaf engine: event records and their atomic writer, recipient
 selectors, persisted deadlines, the intake directory source, the native wait primitives, the
 pid liveness probe and the layered dispatch config. The dispatcher, delivery channels, the
 fallback monitor and the per-host service follow in later releases.
@@ -21,14 +21,14 @@ Each `vX.Y.Z` tag has a GitHub Release carrying the wheel and the sdist.
 As a tool on your PATH, from a tag:
 
 ```sh
-uv tool install "agent-wake @ git+https://github.com/sergeiwallace/agent-wake@v0.1.0"
+uv tool install "agent-wake @ git+https://github.com/sergeiwallace/agent-wake@v0.1.1"
 agent-wake --version
 ```
 
 As a library in your project:
 
 ```sh
-uv add "agent-wake @ git+https://github.com/sergeiwallace/agent-wake@v0.1.0"
+uv add "agent-wake @ git+https://github.com/sergeiwallace/agent-wake@v0.1.1"
 ```
 
 From a checkout:

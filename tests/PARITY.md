@@ -172,7 +172,7 @@ record. The new tests add the rest of the suite.
 | A2 | `wait_handles` returns nothing after its timeout | `test_wait_handles.py::test_nothing_ready_returns_nothing_after_the_timeout` | Moved |
 | A3 | `wait_readable` works above the `select` descriptor ceiling | `test_wait_readable.py::test_wait_readable_above_select_ceiling` | Moved |
 | A4 | `wait_readable` returns original handles in input order with duplicates | `test_wait_readable.py::test_wait_returns_original_handles_in_input_order_with_duplicates` | Moved |
-| A5 | `wait_readable` on no handles honours its timeout | `test_wait_readable.py::test_wait_on_no_handles_honors_timeout` | Moved |
+| A5 | `wait_readable` on no handles honours its timeout | `test_wait_readable.py::test_wait_on_no_handles_honors_timeout` | Moved; on Windows the elapsed time may fall up to 2 ms short of the timeout, since Windows timers can return early |
 | A6 | `wait_readable` on a closed descriptor raises EBADF | `test_wait_readable.py::test_wait_on_a_closed_descriptor_raises_bad_fd` | Moved |
 | A7 | Regular files and directories read as ready | `test_wait_readable.py::test_wait_accepts_regular_file_and_directory` | Moved |
 | A8 | `ReadableWaiter` reuses one selector within 5x the cost of a raw select | `test_readable_waiter.py::test_persistent_waiter_reuses_selector_and_meets_5x_select_budget` | Moved |

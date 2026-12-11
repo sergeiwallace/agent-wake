@@ -73,10 +73,12 @@ def test_wait_returns_original_handles_in_input_order_with_duplicates():
 
 def test_wait_on_no_handles_honors_timeout():
     timeout = 0.02
+    # Windows timers can return early: a 20 ms wait measured 19.58 ms on py3.15.
+    early = 0.002 if os.name == "nt" else 0.0
     # perf_counter: before 3.13, monotonic() on Windows ticks in about 15.6 ms steps.
     started = time.perf_counter()
     assert wait_readable([], timeout) == []
-    assert time.perf_counter() - started >= timeout
+    assert time.perf_counter() - started >= timeout - early
 
 
 @pytest.mark.skipif(os.name == "nt", reason="requires POSIX pipe descriptors")
