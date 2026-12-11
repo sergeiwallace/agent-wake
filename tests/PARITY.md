@@ -26,7 +26,12 @@ inputs (the host passes its own names, so its behaviour is unchanged).
 | `agent_wake._fsflags` | `fsflags.py` |
 
 Counts: the host's original tests for these modules are 85 test cases; all 85 are moved and
-pass here. The new tests add the rest of the suite.
+pass on Linux. The host ran them on Linux only. On macOS and Windows the Linux-only and
+POSIX-only cases skip, as they declare, and three more cases skip on Windows for a reason
+named in the test: the two int-descriptor ordering cases (an int handle is a process handle
+there) and the socket handle reuse case when Windows does not reuse the number. On macOS the partial-record case asserts that the record is held, not
+that its public name is kept, because kqueue reports the directory and catch-up claims the
+record. The new tests add the rest of the suite.
 
 ## events
 
