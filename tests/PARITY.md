@@ -1,4 +1,4 @@
-# Parity inventory for release 0.1.0
+# Parity inventory for releases 0.1.0 to 0.1.2
 
 Release 0.1.0 moves the leaf engine modules out of the host project that used to hold them.
 Each row below is one externally observable behaviour of a moved module, with the test that
@@ -209,6 +209,44 @@ record. The new tests add the rest of the suite.
 | F1 | `binary` adds `O_BINARY` where the platform defines it | `test_fsflags.py::test_given_a_platform_with_o_binary_when_flags_are_built_then_it_is_added` | New |
 | F2 | `binary` leaves the flags unchanged where it does not | `test_fsflags.py::test_given_a_platform_without_o_binary_when_flags_are_built_then_they_are_unchanged` | New |
 | F3 | A descriptor from `open_fd` writes and reads exact bytes, `\n`, `\r` and Ctrl-Z included | `test_fsflags.py::test_given_a_file_when_opened_and_written_then_its_bytes_are_exact` | New |
+
+## service
+
+Release 0.1.2 adds `agent_wake.service` and `agent-wake service show|ensure|watch`, ported from
+the host's service script and the loader of its service table. The public API is
+`ServiceConfig`, `ServiceUnits`, `load_service`, `show`, `ensure` and `main`. The golden files
+under `contract/service_port/` were written by the host's pre-move script for the same config
+and unit-manager state, with the package's unit names in place of the host's and the table
+prefix `service` in place of the host's.
+
+| # | Behaviour | Test | Kind |
+|---|---|---|---|
+| S1 | `ensure` starts an installed inactive unit (`unit-started`) and then reports `already-active` without starting it again | `test_service.py::test_given_an_installed_inactive_unit_when_ensure_runs_twice_then_it_starts_once` | New |
+| S2 | With no systemd or launchd, `ensure` reports `unsupported-platform` with an empty unit and runs no unit-manager command | `test_service.py::test_given_no_unit_manager_when_ensure_runs_then_it_skips_and_calls_nothing` | New |
+| S3 | A refused start is `failed`, `unit-manager-refused`, exit 1 | `test_service.py::test_given_a_refused_start_when_ensure_runs_then_it_fails_with_exit_1` | New |
+| S4 | `ensure` prints JSON with or without `--json` | `test_service.py::test_given_ensure_without_json_when_run_then_it_still_prints_json` | New |
+| S5 | Every golden case (each `ensure` reason, `unit-not-installed` and the disabled reasons included, each `show` state and each custom unit name) prints its file's bytes and exits with its code | `test_service_contract.py::test_given_each_golden_case_when_agent_wake_runs_it_then_stdout_and_exit_match` | New (goldens from the pre-move script) |
+| S6 | The manifest covers every reason, show state and custom unit, and every id is portable | `test_service_contract.py::test_given_the_manifest_when_read_then_it_covers_every_reason_state_and_custom_unit` | New |
+| S7 | A custom `systemd_unit` reaches the unit-manager argv | `test_service_contract.py::test_given_a_custom_unit_when_ensure_starts_it_then_the_unit_manager_gets_that_name` | New |
+| S8 | A custom `launchd_label` reaches the launchctl argv | `test_service_contract.py::test_given_a_custom_label_when_ensure_starts_it_then_launchctl_gets_that_label` | New |
+| S9 | A `provider` registered by a distribution replaces the file config, and `show` and `ensure` print what the pre-move script printed | `test_service.py::test_given_a_provider_distribution_when_show_and_ensure_run_then_they_match_the_script` | New |
+| S10 | Two distributions registering one name refuse to start, naming both, exit 2 | `test_service.py::test_given_two_distributions_registering_one_name_when_the_service_runs_then_it_refuses_naming_both` | New |
+| S11 | `load_service` refuses the whole table on an unknown-key or malformed value (unit keys included), and a disabled table returns the default units | `test_service.py::test_given_a_refused_table_when_loaded_then_it_is_disabled_with_default_units` | New |
+| S12 | An absent table is enabled `machine` mode with `actions ("wake",)` | `test_service.py::test_given_no_table_when_loaded_then_machine_mode_wake_is_enabled` | New |
+| S13 | `systemd_unit` and `launchd_label` replace the default units | `test_service.py::test_given_unit_keys_when_loaded_then_they_replace_the_defaults` | New |
+| S14 | With `unit_keys=False` a unit key is an unknown-key | `test_service.py::test_given_unit_keys_off_when_a_table_sets_a_unit_then_it_is_an_unknown_key` | New |
+| S15 | An unreadable config disables the service with `config-unreadable` naming the file | `test_service.py::test_given_an_unreadable_config_when_show_runs_then_it_reports_the_file_unreadable` | New |
+| S16 | The config is `--config`, else `AGENT_WAKE_CONFIG`, else `agent-wake/agent-wake.toml` under the user config directory | `test_service.py::test_given_each_config_location_when_resolved_then_the_first_set_one_wins` | New |
+| S17 | A missing config file is the absent table default | `test_service.py::test_given_a_missing_config_file_when_loaded_then_the_absent_table_default_applies` | New |
+| S18 | `watch` exits 0 with no output when disabled or in `machine` mode | `test_service.py::test_given_machine_mode_or_disabled_when_watch_runs_then_it_exits_0_silently` | New |
+| S19 | `watch` in `session` mode with no session watcher exits 2 naming the missing entry point | `test_service.py::test_given_session_mode_and_no_watcher_when_watch_runs_then_it_names_the_entry_point` | New |
+| S20 | `watch` with a registered session watcher passes the host and slug and returns its code, 1 for a failed tick | `test_service.py::test_given_a_registered_watcher_when_watch_runs_then_it_gets_the_slug_and_its_code_is_returned` | New |
+| S21 | `watch` with an invalid slug exits 2 | `test_service.py::test_given_an_invalid_slug_when_watch_runs_then_it_exits_2` | New |
+| S22 | `watch` with an unreadable config exits 2 without the parser's detail | `test_service.py::test_given_an_unreadable_config_when_watch_runs_then_it_exits_2_without_the_detail` | New |
+| S23 | `watch` with a refused table prints its reason and exits 2, as the pre-move script does | `test_service.py::test_given_a_refused_table_when_watch_runs_then_it_prints_the_reason_and_exits_2` | New |
+| S24 | A usage error exits 2 and prints nothing on stdout | `test_service.py::test_given_a_usage_error_when_service_runs_then_it_exits_2` | New |
+| S25 | `main` runs the arguments after `service` | `test_service.py::test_given_the_main_entry_when_called_with_service_arguments_then_it_runs_them` | New |
+| S26 | Every frozen name and state has a row here whose test exists | `test_service.py::test_given_the_parity_table_when_read_then_every_frozen_name_and_state_has_a_passing_test` | New |
 
 ## Behaviours not carried over
 

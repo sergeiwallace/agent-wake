@@ -8,10 +8,11 @@ native kernel wait: inotify on Linux, kqueue on macOS and `ReadDirectoryChangesW
 Windows. Nothing samples on a timer, and a platform with no native backend raises
 `WatchUnavailable` instead of returning a watch that never fires.
 
-Release 0.1.1 ships the leaf engine: event records and their atomic writer, recipient
+Release 0.1.2 ships the leaf engine: event records and their atomic writer, recipient
 selectors, persisted deadlines, the intake directory source, the native wait primitives, the
-pid liveness probe and the layered dispatch config. The dispatcher, delivery channels, the
-fallback monitor and the per-host service follow in later releases.
+pid liveness probe and the layered dispatch config. It also ships the per-host wake service
+command, `agent-wake service`. The dispatcher, delivery channels and the fallback monitor
+follow in later releases.
 
 ## Install
 
@@ -21,14 +22,14 @@ Each `vX.Y.Z` tag has a GitHub Release carrying the wheel and the sdist.
 As a tool on your PATH, from a tag:
 
 ```sh
-uv tool install "agent-wake @ git+https://github.com/sergeiwallace/agent-wake@v0.1.1"
+uv tool install "agent-wake @ git+https://github.com/sergeiwallace/agent-wake@v0.1.2"
 agent-wake --version
 ```
 
 As a library in your project:
 
 ```sh
-uv add "agent-wake @ git+https://github.com/sergeiwallace/agent-wake@v0.1.1"
+uv add "agent-wake @ git+https://github.com/sergeiwallace/agent-wake@v0.1.2"
 ```
 
 From a checkout:
@@ -46,6 +47,9 @@ The only runtime dependency is `pywin32`, and only on Windows.
 |---|---|
 | `agent-wake --version` | Print `agent-wake X.Y.Z` and exit 0. Reads and writes no state. |
 | `agent-wake events write --root DIR --kind KIND --subject SLUG` | Write one event record for session `SLUG` under `DIR` and print its path. |
+| `agent-wake service show --json [--host H]` | Print the wake service's config and its unit's state as JSON. |
+| `agent-wake service ensure [--json]` | Start the installed service unit if it is not running, and print the result as JSON. |
+| `agent-wake service watch --session SLUG` | Run the foreground watcher for one session, when the host registers one. |
 
 `events write` lets a shell script raise an event without importing Python. It writes the
 record atomically (a staged file, `fsync`, then a rename into place) as
@@ -63,6 +67,62 @@ on stderr and writes nothing. A record that cannot be written exits 1. A usage e
 $ agent-wake events write --root events --kind task-change --subject session-a
 events/<identity>.json
 ```
+
+## The wake service, `agent-wake service`
+
+A launcher runs `agent-wake service ensure` before it starts a session, so the host's wake
+service is running. `ensure` starts a systemd user unit on Linux or a LaunchAgent on macOS
+that is already installed. It never installs, renders or removes one. Windows has no
+supported unit manager yet, so there `ensure` reports `unsupported-platform` and runs nothing.
+
+```sh
+$ agent-wake service ensure
+{"action": "started", "reason": "unit-started", "unit": "agent-wake.service"}
+$ agent-wake service show --json --host laptop
+{"actions": ["wake"], "active": true, "boot": false, "boot_managed": true, "disabled_reason": null, "enabled": true, "host": "laptop", "mode": "machine", "platform": "systemd", "unit": "agent-wake.service"}
+```
+
+| Command | Output | Exit |
+|---|---|---|
+| `service show --json [--host H]` | one JSON object with sorted keys: `host`, `enabled`, `mode`, `boot`, `actions`, `disabled_reason`, `unit` (empty when unsupported), `platform` (`systemd`, `launchd` or `none`), `active` and `boot_managed` (null when unsupported) | 0 |
+| `service ensure [--json]` | one JSON object with sorted keys: `action` (`skipped`, `none`, `started` or `failed`), `reason` and `unit` | 0, or 1 when `action` is `failed` |
+| `service watch --session SLUG` | nothing on stdout, diagnostics on stderr | 0 when disabled or in `machine` mode; 2 for an invalid slug, an unreadable or refused config, or no registered session watcher; 1 when the watcher fails |
+| a usage error | the argparse message on stderr | 2 |
+
+The `ensure` reason is the config's disabled reason when the service is disabled, else
+`unsupported-platform`, `unit-not-installed`, `already-active`, `unit-started` or
+`unit-manager-refused`.
+
+Every subcommand takes `--config PATH`. Without it the service reads `[service]` from the file
+`AGENT_WAKE_CONFIG` names, else `agent-wake/agent-wake.toml` under the user config directory
+(`XDG_CONFIG_HOME`, else `~/.config`; `%APPDATA%` on Windows). A missing file or table means
+the service is enabled in `machine` mode for the `wake` action.
+
+```toml
+[service]
+enabled = true              # default false when the table is present
+mode = "machine"            # "machine", "session" or "both"
+boot = false
+actions = ["wake"]          # any of "wake", "launch", "restart", no repeats
+systemd_unit = "agent-wake.service"
+launchd_label = "agent-wake"
+```
+
+An unknown key or a wrongly typed value disables the whole table, with the reason
+`unknown-key:service.<key>` or `malformed:service.<key>`. `enabled = false` gives
+`wake-sidecar-disabled`. The LaunchAgent's plist is looked up in `LAUNCH_AGENTS_DIR`, else
+`~/Library/LaunchAgents`. Without `--host`, `show` reports this machine's network name.
+
+A host that embeds agent-wake replaces the file config by registering entry points in the
+group `agent_wake.service`. `provider` names a callable returning
+`(host, ServiceConfig, ServiceUnits)`, and `session-watch` names a callable `(host, slug) -> int`
+that runs the session watcher. If two distributions register one name, the command refuses
+to start and names both. In Python, `agent_wake.service` holds `load_service`, `show`, `ensure`
+and `main`.
+
+The golden outputs in
+[`tests/contract/service_port/`](tests/contract/service_port/manifest.json) are the contract.
+A consumer can test against a fake `agent-wake` that prints those files.
 
 ## The intake record contract, `agent-wake/intake/1`
 
@@ -114,6 +174,7 @@ record left incomplete and unchanged for 60 seconds is quarantined there too.
 | `agent_wake.liveness` | `pid_state` and `pid_alive`, which never signal the pid on any OS. |
 | `agent_wake.config` | `resolve` and the threshold readers for the layered dispatch config. |
 | `agent_wake.restore_pack` | The packed cache of ledger rows a restart reads first. |
+| `agent_wake.service` | `ServiceConfig`, `ServiceUnits`, `load_service`, `show`, `ensure` and `main` for the wake service. |
 
 ### Dispatch config
 
