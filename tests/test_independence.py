@@ -10,7 +10,7 @@ PROBE = (
     "import agent_wake, agent_wake.events, agent_wake.sources.watch\n"
     "import agent_wake.config, agent_wake.deadlines, agent_wake.liveness\n"
     "import agent_wake.restore_pack, agent_wake.route, agent_wake.source\n"
-    "import agent_wake.targets, agent_wake.waiting, agent_wake.cli\n"
+    "import agent_wake.targets, agent_wake.waiting, agent_wake.cli, agent_wake.service\n"
     "print(json.dumps(sorted(sys.modules)))\n"
 )
 

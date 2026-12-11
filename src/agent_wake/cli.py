@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import __version__
+from . import __version__, service
 from .events import Event, write_record
 from .targets import SessionTarget, safe_identity
 
@@ -37,6 +37,7 @@ def _parser():
     write.add_argument(
         "--subject", required=True, help="the session slug the event is for"
     )
+    service.add_parser(commands)
     return parser, events
 
 
@@ -65,6 +66,8 @@ def main(argv=None):
     if args.command is None:
         parser.print_help(sys.stderr)
         return 2
+    if args.command == "service":
+        return service.run(args)
     if args.action is None:
         events.print_help(sys.stderr)
         return 2
