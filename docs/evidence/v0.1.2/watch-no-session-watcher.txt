@@ -1,0 +1,20 @@
+$ export AGENT_WAKE_CONFIG=session.toml
+$ cat "$AGENT_WAKE_CONFIG"
+[service]
+enabled = true
+mode = "session"
+$ agent-wake service watch --session session-a
+agent-wake: no session watcher: no agent_wake.service:session-watch entry point is registered
+$ echo "exit $?"
+exit 2
+$
+
+
+
+
+
+
+
+
+
+

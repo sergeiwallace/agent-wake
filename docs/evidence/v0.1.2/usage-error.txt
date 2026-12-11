@@ -1,0 +1,20 @@
+$ export AGENT_WAKE_CONFIG=enabled.toml
+$ cat "$AGENT_WAKE_CONFIG"
+[service]
+enabled = true
+mode = "machine"
+systemd_unit = "agent-wake-evidence-demo.service"
+$ agent-wake service show
+[1m[34musage: [35magent-wake service show[0m [[32m-h[39m] [[36m--host [33mHOST[39m] [36m--json[39m [[36m--config [33mCONFIG[39m]
+agent-wake service show: error: the following arguments are required: --json
+$ echo "exit $?"
+exit 2
+$
+
+
+
+
+
+
+
+
