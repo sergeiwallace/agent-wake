@@ -1,0 +1,1 @@
+{"deadline":null,"disposition_hint":"","key":"item-1","lifecycle_sequence":0,"observed_at":0.0,"origin_machine":"local","requires_action":false,"revision":"1","schema":1,"scope":"addressed","sender":null,"source":"poke","target":{"kind":"session","session_id":"","value":"session-a"},"turn_generation":0}

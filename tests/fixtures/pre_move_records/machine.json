@@ -1,0 +1,1 @@
+{"deadline":null,"disposition_hint":"","key":"lifecycle","lifecycle_sequence":0,"observed_at":0.0,"origin_machine":"local","requires_action":false,"revision":"2","schema":1,"scope":"machine","sender":null,"source":"stop","target":{"kind":"machine","value":"host-a"},"turn_generation":0}

@@ -1,0 +1,32 @@
+# Template dispatch profile for agent-wake. Every value below is the package default, so
+# copying this file changes nothing until you edit it. `agent_wake.config.resolve(path)`
+# reads it, then the per-user overlay (agent-wake/wake-dispatch.toml under the user config
+# directory), then the file named by AGENT_WAKE_DISPATCH_CONFIG, each over the last.
+
+[dispatch]
+# Whether this host runs the event dispatcher. The per-user overlay may override it.
+enabled = false
+
+[producers]
+# Whether this host runs event producers. The per-user overlay may override it.
+enabled = false
+
+[bridge]
+# Seconds between retries of a failed bridge call.
+retry_s = 60
+# Raise an alarm once a call has failed for this long and at least this many times.
+alarm_after_s = 600
+alarm_min_failures = 5
+# Completed calls whose events a worker keeps while the writer lock is busy.
+retained_events_max = 1000
+
+[event_wake]
+# Health thresholds, in seconds. A missing, zero, negative or non-numeric value keeps its
+# default.
+daemon_fresh_s = 300
+watch_proof_max_age_s = 1800
+watch_proof_grace_s = 180
+watch_proof_every_s = 600
+alarm_after_s = 900
+recover_after_s = 600
+delivery_ack_max_age_s = 300
