@@ -1,0 +1,20 @@
+$ agent-wake --version
+agent-wake 0.1.2
+$ echo "exit $?"
+exit 0
+$
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

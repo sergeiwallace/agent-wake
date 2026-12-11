@@ -1,0 +1,20 @@
+$ export AGENT_WAKE_CONFIG=session.toml
+$ cat "$AGENT_WAKE_CONFIG"
+[service]
+enabled = true
+mode = "session"
+$ agent-wake service watch --session ../escape
+invalid --session slug
+$ echo "exit $?"
+exit 2
+$
+
+
+
+
+
+
+
+
+
+

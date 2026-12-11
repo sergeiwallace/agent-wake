@@ -1,0 +1,20 @@
+$ export AGENT_WAKE_CONFIG=enabled.toml
+$ cat "$AGENT_WAKE_CONFIG"
+[service]
+enabled = true
+mode = "machine"
+systemd_unit = "agent-wake-evidence-demo.service"
+$ agent-wake service watch --session session-a
+$ echo "exit $?"
+exit 0
+$
+
+
+
+
+
+
+
+
+
+
