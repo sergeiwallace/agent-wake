@@ -73,9 +73,10 @@ def test_wait_returns_original_handles_in_input_order_with_duplicates():
 
 def test_wait_on_no_handles_honors_timeout():
     timeout = 0.02
-    started = time.monotonic()
+    # perf_counter: before 3.13, monotonic() on Windows ticks in about 15.6 ms steps.
+    started = time.perf_counter()
     assert wait_readable([], timeout) == []
-    assert time.monotonic() - started >= timeout
+    assert time.perf_counter() - started >= timeout
 
 
 @pytest.mark.skipif(os.name == "nt", reason="requires POSIX pipe descriptors")
