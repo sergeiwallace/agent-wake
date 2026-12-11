@@ -67,9 +67,11 @@ BRIDGE_DEFAULTS = {
     "alarm_after_s": 600,
     "alarm_min_failures": 5,
     "retained_events_max": 1000,
+    "start_wait_s": 5,
 }
-"""``[bridge]``: the bridge's retry and alarm thresholds, and how many completed calls'
-Events a rung keeps while the writer lock is busy."""
+"""``[bridge]``: the bridge's retry and alarm thresholds, how many completed calls' Events a
+rung keeps while the writer lock is busy, and how long a pass waits for a rung's process start
+before it moves on and collects the start later."""
 
 
 def bridge_settings(document):

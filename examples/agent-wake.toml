@@ -19,6 +19,8 @@ alarm_after_s = 600
 alarm_min_failures = 5
 # Completed calls whose events a worker keeps while the writer lock is busy.
 retained_events_max = 1000
+# Seconds a pass waits for a rung's process start before it moves on and collects it later.
+start_wait_s = 5
 
 [event_wake]
 # Health thresholds, in seconds. A missing, zero, negative or non-numeric value keeps its

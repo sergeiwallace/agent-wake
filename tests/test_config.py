@@ -349,3 +349,18 @@ def test_given_the_template_profile_when_resolved_then_every_value_is_the_defaul
     assert document["event_wake"] == config.EVENT_WAKE_DEFAULTS
     assert config.bridge_settings(document) == config.BRIDGE_DEFAULTS
     assert config.event_wake_settings(document) == config.EVENT_WAKE_DEFAULTS
+
+
+def test_given_the_bridge_table_when_read_then_start_wait_defaults_to_five_and_the_config_overrides_it(
+    layers,
+):
+    _, tracked, _, environ = layers
+    default, _ = config.resolve(tracked, environ)
+    tracked.write_text(DEFAULT + "[bridge]\nstart_wait_s = 0.5\n", newline="")
+    config._RESOLVED.clear()
+    overridden, _ = config.resolve(tracked, environ)
+
+    assert config.BRIDGE_DEFAULTS["start_wait_s"] == 5
+    assert config.bridge_settings(default)["start_wait_s"] == 5
+    assert config.bridge_settings(overridden)["start_wait_s"] == 0.5
+    assert config.bridge_settings({"bridge": {"start_wait_s": 0}})["start_wait_s"] == 5
