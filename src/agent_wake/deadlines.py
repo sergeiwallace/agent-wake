@@ -10,6 +10,10 @@ import time
 from .events import Event, digest, sync_directory, write_record
 
 
+def _deadline_timeout(due, now):
+    return None if due is None else max(0, due - now)
+
+
 class DeadlineSet(ABC):
     def eligible(self, _event):
         """Host recovery gate; retain held timers without waking for them."""

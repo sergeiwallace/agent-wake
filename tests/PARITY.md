@@ -1,4 +1,4 @@
-# Parity inventory for releases 0.1.0 to 0.1.4
+# Parity inventory for releases 0.1.0 to 0.1.5
 
 Release 0.1.0 moves the leaf engine modules out of the host project that used to hold them.
 Each row below is one externally observable behaviour of a moved module, with the test that
@@ -249,6 +249,34 @@ prefix `service` in place of the host's.
 | S24 | A usage error exits 2 and prints nothing on stdout | `test_service.py::test_given_a_usage_error_when_service_runs_then_it_exits_2` | New |
 | S25 | `main` runs the arguments after `service` | `test_service.py::test_given_the_main_entry_when_called_with_service_arguments_then_it_runs_them` | New |
 | S26 | Every frozen name and state has a row here whose test exists | `test_service.py::test_given_the_parity_table_when_read_then_every_frozen_name_and_state_has_a_passing_test` | New |
+
+## Fallback and client adapters
+
+All entries are new in 0.1.5. Test references in this table are in `test_fallback.py`
+unless a filename is given.
+
+| AC | Public API or CLI state | Test |
+|---|---|---|
+| 1 | `Item` | `test_unhealthy_delivery_uses_first_non_refusing_surface` |
+| 1 | `Surface.deliver`, `Delivery` | `test_unhealthy_delivery_uses_first_non_refusing_surface` |
+| 1 | `ClientAdapter.detect`, `ClientAdapter.surfaces`, `ClientInfo` | `test_unhealthy_delivery_uses_first_non_refusing_surface` |
+| 1 | `ChannelProvider.pending`, `ChannelRead` | `test_unhealthy_delivery_uses_first_non_refusing_surface` |
+| 1 | `EventPathReader.state` | `test_registered_health_reader_controls_provider_access` |
+| 1 | `FileEventPathReader.state` | `test_native_health_change_wakes_continuous_run` |
+| 1 | `fallback run` and `fallback run --once`, unhealthy path | `test_native_health_change_wakes_continuous_run`, `test_unhealthy_delivery_uses_first_non_refusing_surface` |
+| 2 | `JournalLine`, `Journal.append`, `Journal.read`, external delivery receipt | `test_external_delivery_deduplicates_by_source_and_id` |
+| 3 | `fallback run`, healthy idle with no deadline | `test_healthy_loop_blocks_without_delivery_or_channel_reads` |
+| 4 | `fallback run`, activation and recovery | `test_fallback_transitions_on_fault_and_off_on_health` |
+| 5 | `PaneSurface.deliver`, `PaneDriver.ready`, `PaneDriver.send`, `Readiness` | `test_unhealthy_delivery_uses_first_non_refusing_surface` |
+| 6 | `CodexQueueSurface.deliver`, queued and expired CLI states | `test_codex_queue_expiry_survives_restarts`, `test_running_fallback_arms_queue_expiry`, `test_queue_intent_survives_interrupted_submission`, `test_queue_receipt_from_event_path_cancels_expiry` |
+| 7 | `CodexAdapter.detect`, `CodexAdapter.surfaces`, unconfigured queue | `test_uncovered_status_explains_no_surface` |
+| 8 | `NoSurfaceAdapter.detect`, `NoSurfaceAdapter.surfaces`, `fallback status`, uncovered | `test_uncovered_status_explains_no_surface` |
+| 9 | `fallback run`, unreadable and skewed sources | `test_failed_provider_does_not_block_others` |
+| 10 | `Pause`, `fallback run`, paused, resumed and invalid pause | `test_pause_expires_on_armed_deadline`, `test_incomplete_pause_is_refused` |
+| 11 | `fallback run`, duplicate registration | `test_duplicate_registration_refuses_to_start` |
+| 12 | `fallback run`, lock already held | `test_second_run_exits_before_reading_provider` |
+| 13 | Imports and native readiness only | `test_fallback_and_clients_import_only_standard_library`, `test_no_sampling.py::test_package_has_no_sampling_waits`, `test_independence.py::test_given_a_fresh_interpreter_when_the_package_is_imported_then_no_host_module_loads` |
+| 14 | Every acceptance criterion names an existing test | `test_parity_lists_each_fallback_acceptance_criterion` |
 
 ## Behaviours not carried over
 
