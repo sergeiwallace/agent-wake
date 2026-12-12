@@ -1,4 +1,4 @@
-# Parity inventory for releases 0.1.0 to 0.1.3
+# Parity inventory for releases 0.1.0 to 0.1.4
 
 Release 0.1.0 moves the leaf engine modules out of the host project that used to hold them.
 Each row below is one externally observable behaviour of a moved module, with the test that
@@ -127,6 +127,7 @@ record. The new tests add the rest of the suite.
 | C16 | `event_wake_sessions`, `event_wake_drill_sessions` and `event_wake_machines` keep only valid entries | `test_config.py::test_given_event_wake_lists_when_read_then_only_valid_entries_are_kept` | New |
 | C17 | The template profile holds every default | `test_config.py::test_given_the_template_profile_when_resolved_then_every_value_is_the_default` | New |
 | C18 | `[bridge] start_wait_s` defaults to 5 seconds, and the config replaces it only with a positive finite number (release 0.1.3) | `test_config.py::test_given_the_bridge_table_when_read_then_start_wait_defaults_to_five_and_the_config_overrides_it` | New |
+| C19 | `[event_wake]` defaults `watch_proof_max_age_s` to 180, `watch_proof_every_s` to 60 and `ack_timeout_s` to 30 seconds, and the config replaces `ack_timeout_s` only with a positive finite number (release 0.1.4) | `test_config.py::test_given_the_event_wake_table_when_read_then_watch_proof_and_ack_defaults_hold_and_the_config_overrides_ack_timeout` | New |
 
 ## sources.watch
 
