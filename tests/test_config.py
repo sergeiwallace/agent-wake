@@ -364,3 +364,21 @@ def test_given_the_bridge_table_when_read_then_start_wait_defaults_to_five_and_t
     assert config.bridge_settings(default)["start_wait_s"] == 5
     assert config.bridge_settings(overridden)["start_wait_s"] == 0.5
     assert config.bridge_settings({"bridge": {"start_wait_s": 0}})["start_wait_s"] == 5
+
+
+def test_given_the_event_wake_table_when_read_then_watch_proof_and_ack_defaults_hold_and_the_config_overrides_ack_timeout(
+    layers,
+):
+    _, tracked, _, environ = layers
+    default, _ = config.resolve(tracked, environ)
+    tracked.write_text(DEFAULT + "[event_wake]\nack_timeout_s = 7.5\n", newline="")
+    config._RESOLVED.clear()
+    overridden, _ = config.resolve(tracked, environ)
+
+    settings = config.event_wake_settings(default)
+    assert settings["watch_proof_max_age_s"] == 180
+    assert settings["watch_proof_every_s"] == 60
+    assert settings["ack_timeout_s"] == 30
+    assert config.event_wake_settings(overridden)["ack_timeout_s"] == 7.5
+    zero = config.event_wake_settings({"event_wake": {"ack_timeout_s": 0}})
+    assert zero["ack_timeout_s"] == 30

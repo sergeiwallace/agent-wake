@@ -94,12 +94,13 @@ def bridge_settings(document):
 
 EVENT_WAKE_DEFAULTS = {
     "daemon_fresh_s": 300,
-    "watch_proof_max_age_s": 1800,
+    "watch_proof_max_age_s": 180,
     "watch_proof_grace_s": 180,
-    "watch_proof_every_s": 600,
+    "watch_proof_every_s": 60,
     "alarm_after_s": 900,
     "recover_after_s": 600,
     "delivery_ack_max_age_s": 300,
+    "ack_timeout_s": 30,
 }
 """``[event_wake]`` health thresholds, read at call time."""
 
