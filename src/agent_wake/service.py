@@ -21,7 +21,7 @@ from importlib.metadata import entry_points
 from pathlib import Path
 from typing import Any
 
-from .config import overlay_path
+from .config import _read_toml, overlay_path
 
 KNOWN_ACTIONS = frozenset({"wake", "launch", "restart"})
 KNOWN_MODES = frozenset({"machine", "session", "both"})
@@ -230,11 +230,11 @@ def ensure(
 
 
 class RegistrationConflict(Exception):
-    """Two distributions register one entry-point name in the service group."""
+    """Two distributions register one name in an entry-point group."""
 
 
 def registered(group=GROUP):
-    """The service group's entry points by name, refusing a name two distributions claim."""
+    """Entry points by name, refusing a name two distributions claim."""
     found = {}
     for point in entry_points(group=group):
         if point.name in found:
@@ -266,9 +266,7 @@ def load_file(path):
     """The ``[service]`` table of ``path``, or a disabled config when it cannot be read."""
     source = str(path)
     try:
-        document = tomllib.loads(Path(path).read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        document = {}
+        document = _read_toml(path)
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
         reason = f"config-unreadable (config file {path} could not be read: {exc})"
         return _disabled(reason, source, DEFAULT_UNITS)

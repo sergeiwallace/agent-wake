@@ -8,11 +8,8 @@ native kernel wait: inotify on Linux, kqueue on macOS and `ReadDirectoryChangesW
 Windows. Nothing samples on a timer, and a platform with no native backend raises
 `WatchUnavailable` instead of returning a watch that never fires.
 
-Release 0.1.4 ships the leaf engine: event records and their atomic writer, recipient
-selectors, persisted deadlines, the intake directory source, the native wait primitives, the
-pid liveness probe and the layered dispatch config. It also ships the per-host wake service
-command, `agent-wake service`. The dispatcher, delivery channels and the fallback monitor
-follow in later releases.
+Release 0.1.5 adds the per-host fallback and client adapters to the leaf engine and wake
+service. Host distributions supply the channels that know where to find pending items.
 
 ## Install
 
@@ -22,14 +19,14 @@ Each `vX.Y.Z` tag has a GitHub Release carrying the wheel and the sdist.
 As a tool on your PATH, from a tag:
 
 ```sh
-uv tool install "agent-wake @ git+https://github.com/sergeiwallace/agent-wake@v0.1.4"
+uv tool install "agent-wake @ git+https://github.com/sergeiwallace/agent-wake@v0.1.5"
 agent-wake --version
 ```
 
 As a library in your project:
 
 ```sh
-uv add "agent-wake @ git+https://github.com/sergeiwallace/agent-wake@v0.1.4"
+uv add "agent-wake @ git+https://github.com/sergeiwallace/agent-wake@v0.1.5"
 ```
 
 From a checkout:
@@ -50,6 +47,8 @@ The only runtime dependency is `pywin32`, and only on Windows.
 | `agent-wake service show --json [--host H]` | Print the wake service's config and its unit's state as JSON. |
 | `agent-wake service ensure [--json]` | Start the installed service unit if it is not running, and print the result as JSON. |
 | `agent-wake service watch --session SLUG` | Run the foreground watcher for one session, when the host registers one. |
+| `agent-wake fallback run --root DIR [--once]` | Start fallback for the host, or process one round and exit. |
+| `agent-wake fallback status --root DIR` | Print event-path health, pause and delivery coverage without reading a channel. |
 
 `events write` lets a shell script raise an event without importing Python. It writes the
 record atomically (a staged file, `fsync`, then a rename into place) as
@@ -124,6 +123,74 @@ The golden outputs in
 [`tests/contract/service_port/`](tests/contract/service_port/manifest.json) are the contract.
 A consumer can test against a fake `agent-wake` that prints those files.
 
+## Fallback and client adapters
+
+`fallback run` holds one lock under the state root. It prints a JSON snapshot on startup.
+A competing runner exits 0 silently. `fallback status` prints the same snapshot on demand.
+Each session reports its event path, whether fallback is active, its surfaces in order, and
+an explanation when coverage is unavailable. Both commands take `--config PATH` and use
+the same config path selection as `service`. Invalid config or duplicate registrations exit
+2. State or watcher failures exit 1.
+
+```toml
+[fallback]
+providers = ["mail"]             # Entry point supplied by a host distribution
+queued_max_s = 60
+# health_reader = "file"        # Default
+
+[fallback.sessions.inbox]
+client = "codex"
+thread_id = "example-thread"
+
+[fallback.clients.codex]
+queue_command = ["example-queue", "--stdin"]
+# next_adapter = "host-pane"    # Optional registered adapter, tried after the queue
+
+# Optional pause read at startup. Remove it or let the deadline pass to resume.
+# [fallback.pause]
+# owner = "operator"
+# reason = "maintenance"
+# until = "2030-01-01T00:00:00Z"
+```
+
+Each entry point in `agent_wake.clients`, `agent_wake.channel_providers` or
+`agent_wake.health_readers` is a factory accepting `(options, state_root)`. The options
+come from `[fallback.<group>.<name>]`, where `<group>` is `clients`,
+`channel_providers` or `health_readers`. Factories return a `ClientAdapter`,
+`ChannelProvider` or `EventPathReader`, respectively. Adapter surfaces have stable,
+unique names per session. A host may supply a `PaneDriver` to `PaneSurface`.
+The built-in `no_surface` adapter explicitly leaves a client uncovered.
+
+The Codex adapter appends the session's thread ID as one argument and sends a short list
+of pending item references to standard input. The configured command must enqueue without
+starting a model turn. Exit 0 means queued, and standard output may supply one opaque
+reference for the journal. Acceptance holds the item until a delivery receipt arrives or
+`queued_max_s` elapses. On expiry, fallback tries subsequent surfaces. A durable intent
+also prevents a restart from running the queue command twice for the same item. An
+interrupted invocation gets the same grace period before advancing.
+
+The default health reader looks at `sessions/<slug>/health.json` under the state root.
+It expects `{"schema":"agent-wake/health/1","event_path":{"state":"healthy"}}` and
+treats missing or unreadable evidence as `unknown`. The runner watches those files and
+the state's `fallback-notify/` directory. Host providers and custom health readers
+publish a filesystem notification there when their inputs change, for example by
+atomically publishing a new doorbell file. With every event path healthy, the runner
+arms no deadline and makes no channel or delivery calls. On an unhealthy path it reads
+providers at startup, after notifications and at an armed queue or pause deadline.
+
+Providers return `agent-wake/item/1` records with a stable source and item ID and
+offset-aware timestamps. `ChannelRead.next_cursor` must be JSON-serializable. The
+runner persists it after journaling the observations. A successful read with a
+cursor gap records the gap and resets the cursor for the next notification. Failed
+reads leave their existing cursor intact.
+
+The append-only `sessions/<slug>/journal.jsonl` holds observations, delivery results
+and fallback transitions. Use `Journal.append` to record a `delivered` receipt from
+the event path with the same `source` and `item_id` in its `detail`. Keep these
+identifiers stable across paths so the receipt
+suppresses later fallback delivery. Journal causes and queue references should be safe
+to retain in local diagnostics.
+
 ## The intake record contract, `agent-wake/intake/1`
 
 Hooks raise lifecycle events by dropping one small file into an intake directory, which
@@ -175,6 +242,10 @@ record left incomplete and unchanged for 60 seconds is quarantined there too.
 | `agent_wake.config` | `resolve` and the threshold readers for the layered dispatch config. |
 | `agent_wake.restore_pack` | The packed cache of ledger rows a restart reads first. |
 | `agent_wake.service` | `ServiceConfig`, `ServiceUnits`, `load_service`, `show`, `ensure` and `main` for the wake service. |
+| `agent_wake.items`, `agent_wake.journal` | `Item`, `JournalLine` and `Journal` for pending work and delivery evidence. |
+| `agent_wake.clients` | `ClientAdapter`, `ClientInfo`, `Surface`, `Delivery`, `PaneDriver`, `Readiness`, `PaneSurface` and `NoSurfaceAdapter`. |
+| `agent_wake.clients.codex` | `CodexAdapter` and `CodexQueueSurface`. |
+| `agent_wake.fallback` | `ChannelProvider`, `ChannelRead`, `EventPathReader`, `FileEventPathReader` and `Pause`. |
 
 ### Dispatch config
 

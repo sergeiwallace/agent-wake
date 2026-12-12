@@ -179,6 +179,14 @@ OVERLAY_NAME = "agent-wake/wake-dispatch.toml"
 ENVIRONMENT_VARIABLE = "AGENT_WAKE_DISPATCH_CONFIG"
 
 
+def _read_toml(path):
+    """Read the CLI profile. An absent file has the same meaning as an empty one."""
+    try:
+        return tomllib.loads(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+
+
 def overlay_path(environ=None, *, name=OVERLAY_NAME):
     env = os.environ if environ is None else environ
     home = Path(env.get("HOME") or env.get("USERPROFILE") or Path.home())

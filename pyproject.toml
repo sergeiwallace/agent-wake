@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agent-wake"
-version = "0.1.4"
+version = "0.1.5"
 description = "Route events to Claude Code, Codex and agy sessions and wake them, on Linux, macOS and Windows"
 readme = "README.md"
 license = "Apache-2.0"
@@ -23,6 +23,13 @@ Repository = "https://github.com/sergeiwallace/agent-wake"
 
 [project.scripts]
 agent-wake = "agent_wake.cli:main"
+
+[project.entry-points."agent_wake.clients"]
+codex = "agent_wake.clients.codex:CodexAdapter"
+no_surface = "agent_wake.clients:NoSurfaceAdapter"
+
+[project.entry-points."agent_wake.health_readers"]
+file = "agent_wake.fallback:FileEventPathReader"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8"]
